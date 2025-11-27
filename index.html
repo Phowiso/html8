@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kanban Board</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .board {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .column {
+      background: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      width: 300px;
+      min-height: 400px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+    }
+    .column.highlight {
+      background: #e0f7fa;
+    }
+    .column h2 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .task {
+      background: #fafafa;
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      cursor: grab;
+    }
+    #taskInput {
+      width: 250px;
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    #addTaskBtn {
+      padding: 8px 12px;
+      border: none;
+      background: #1976d2;
+      color: #fff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Kanban Board</h1>
+
+  <div style="text-align:center; margin-bottom:20px;">
+    <input id="taskInput" type="text" placeholder="Новая задача..." />
+    <button id="addTaskBtn">Добавить</button>
+  </div>
+
+  <div class="board">
+    <div class="column" data-status="todo">
+      <h2>To Do</h2>
+      <div class="tasks" id="todo"></div>
+    </div>
+    <div class="column" data-status="inprogress">
+      <h2>In Progress</h2>
+      <div class="tasks" id="inprogress"></div>
+    </div>
+    <div class="column" data-status="done">
+      <h2>Done</h2>
+      <div class="tasks" id="done"></div>
+    </div>
+  </div>
+
+  <script>
+    const columns = document.querySelectorAll('.column');
+    let draggedTask = null;
+
+    function saveState() {
+      const state = {};
+      columns.forEach(col => {
+        const status = col.getAttribute('data-status');
+        const tasks = Array.from(col.querySelectorAll('.task')).map(t => t.textContent);
+        state[status] = tasks;
+      });
+      localStorage.setItem('kanbanState', JSON.stringify(state));
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem('kanbanState');
+      if (!saved) return;
+      const state = JSON.parse(saved);
+      for (let status in state) {
+        const container = document.getElementById(status);
+        state[status].forEach(text => createTask(text, container));
+      }
+    }
+
+    function createTask(text, container) {
+      const task = document.createElement('div');
+      task.className = 'task';
+      task.textContent = text;
+      task.draggable = true;
+
+      task.addEventListener('dragstart', () => {
+        draggedTask = task;
+      });
+
+      task.addEventListener('dragend', () => {
+        draggedTask = null;
+      });
+
+      container.appendChild(task);
+      saveState();
+    }
+
+    columns.forEach(column => {
+      column.addEventListener('dragover', e => {
+        e.preventDefault();
+        column.classList.add('highlight');
+      });
+
+      column.addEventListener('dragleave', () => {
+        column.classList.remove('highlight');
+      });
+
+      column.addEventListener('drop', () => {
+        const tasksDiv = column.querySelector('.tasks');
+        if (draggedTask) tasksDiv.appendChild(draggedTask);
+        column.classList.remove('highlight');
+        saveState();
+      });
+    });
+
+    document.getElementById('addTaskBtn').addEventListener('click', () => {
+      const input = document.getElementById('taskInput');
+      if (input.value.trim() !== '') {
+        createTask(input.value.trim(), document.getElementById('todo'));
+        input.value = '';
+      }
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
